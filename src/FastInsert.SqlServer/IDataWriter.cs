@@ -6,6 +6,6 @@ namespace FastInsert.SqlServer
 {
     public interface IDataWriter<in T>
     {
-        Task WriteAsync(string tableName, IReadOnlyList<T> data, CancellationToken cancellationToken);
+        Task WriteAsync(IReadOnlyList<T> data, CancellationToken cancellationToken);
     }
 }

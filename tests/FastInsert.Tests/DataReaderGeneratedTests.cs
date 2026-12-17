@@ -23,7 +23,8 @@ public class DataReaderGeneratedTests
     [Fact]
     public void NotMappedProperties_ShouldBeExcludedFromReaderAndMappings()
     {
-        var writer = new NotMappedEntityWriter(null);
+        using var connection = new SqlConnection();
+        using var writer = new NotMappedEntityWriter(connection);
         using var reader = CreateDataReader(writer, [new NotMappedEntity { BaseValue = 7, Name = "mapped" }]);
 
         reader.Read().Should().BeTrue();
@@ -36,10 +37,9 @@ public class DataReaderGeneratedTests
         values[1].Should().Be("mapped");
         reader.Invoking(r => r.GetValue(2)).Should().Throw<IndexOutOfRangeException>();
 
-        using var connection = new SqlConnection();
         using var bulkCopy = new SqlBulkCopy(connection);
-        typeof(NotMappedEntityWriter).GetMethod("ConfigureMappings", BindingFlags.NonPublic | BindingFlags.Instance)!
-            .Invoke(writer, [bulkCopy]);
+        typeof(NotMappedEntityWriter).GetMethod("ConfigureMappings", BindingFlags.NonPublic | BindingFlags.Static)!
+            .Invoke(null, [bulkCopy]);
         bulkCopy.ColumnMappings.Count.Should().Be(2);
         bulkCopy.ColumnMappings[0].SourceOrdinal.Should().Be(0);
         bulkCopy.ColumnMappings[0].DestinationColumn.Should().Be("BaseValue");
@@ -70,7 +70,8 @@ public class DataReaderGeneratedTests
             SomeDateTime = new DateTime(2023, 07, 29, 15, 43, 20, DateTimeKind.Utc)
         };
 
-        var writer = new StandardWriter(null);
+        using var connection = new SqlConnection();
+        using var writer = new StandardWriter(connection);
         using var reader = CreateDataReader(writer, [item]);
 
         reader.Read().Should().BeTrue();
@@ -132,7 +133,8 @@ public class DataReaderGeneratedTests
             SomeString = null
         };
 
-        var writer = new StandardWriter(null);
+        using var connection = new SqlConnection();
+        using var writer = new StandardWriter(connection);
         using var reader = CreateDataReader(writer, [item]);
 
         reader.Read().Should().BeTrue();
@@ -149,7 +151,8 @@ public class DataReaderGeneratedTests
     public void StandardDataReader_OutOfBounds_ShouldThrow()
     {
         var item = new Standard();
-        var writer = new StandardWriter(null);
+        using var connection = new SqlConnection();
+        using var writer = new StandardWriter(connection);
         using var reader = CreateDataReader(writer, [item]);
 
         reader.Read().Should().BeTrue();
@@ -170,7 +173,8 @@ public class DataReaderGeneratedTests
             SomeString = "Custom Value"
         };
 
-        var writer = new CustomizedWriter(null);
+        using var connection = new SqlConnection();
+        using var writer = new CustomizedWriter(connection);
         using var reader = CreateDataReader(writer, [item]);
 
         reader.Read().Should().BeTrue();
@@ -201,7 +205,8 @@ public class DataReaderGeneratedTests
             Deleted = false
         };
 
-        var writer = new MultiTypeEntityWriter(null);
+        using var connection = new SqlConnection();
+        using var writer = new MultiTypeEntityWriter(connection);
         using var reader = CreateDataReader(writer, [item]);
 
         reader.Read().Should().BeTrue();

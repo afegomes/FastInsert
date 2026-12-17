@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using System.Data;
 using System.Threading;
 using System.Threading.Tasks;
@@ -6,34 +7,38 @@ using Microsoft.Data.SqlClient;
 
 namespace FastInsert.SqlServer
 {
-    public abstract class SqlServerWriter<T> : IDataWriter<T>
+    public abstract class SqlServerWriter<T> : IDataWriter<T>, IDisposable
     {
-        private readonly int _batchSize;
-        private readonly SqlConnection _connection;
+        private readonly SqlBulkCopy _sqlBulkCopy;
 
-        protected SqlServerWriter(int batchSize, SqlConnection connection)
+        protected SqlServerWriter(
+            int batchSize,
+            string tableName,
+            SqlConnection connection,
+            Action<SqlBulkCopy> configureMappings)
         {
-            _batchSize = batchSize;
-            _connection = connection;
+            _sqlBulkCopy = new SqlBulkCopy(connection, SqlBulkCopyOptions.TableLock, null);
+
+            _sqlBulkCopy.DestinationTableName = tableName;
+            _sqlBulkCopy.BatchSize = batchSize;
+            _sqlBulkCopy.EnableStreaming = true;
+
+            configureMappings(_sqlBulkCopy);
         }
 
-        public async Task WriteAsync(string tableName, IReadOnlyList<T> data, CancellationToken cancellationToken)
+        public async Task WriteAsync(IReadOnlyList<T> data, CancellationToken cancellationToken)
         {
-            using (var sqlBulkCopy = new SqlBulkCopy(_connection, SqlBulkCopyOptions.TableLock, null))
             using (var reader = CreateDataReader(data))
             {
-                sqlBulkCopy.DestinationTableName = tableName;
-                sqlBulkCopy.BatchSize = _batchSize;
-                sqlBulkCopy.EnableStreaming = true;
-
-                ConfigureMappings(sqlBulkCopy);
-
-                await sqlBulkCopy.WriteToServerAsync(reader, cancellationToken);
+                await _sqlBulkCopy.WriteToServerAsync(reader, cancellationToken);
             }
         }
 
         protected abstract IDataReader CreateDataReader(IReadOnlyList<T> data);
 
-        protected abstract void ConfigureMappings(SqlBulkCopy sqlBulkCopy);
+        public void Dispose()
+        {
+            ((IDisposable)_sqlBulkCopy)?.Dispose();
+        }
     }
 }

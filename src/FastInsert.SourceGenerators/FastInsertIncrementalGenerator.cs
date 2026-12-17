@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text;
 using System.Threading;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace FastInsert.SourceGenerators
@@ -13,6 +14,7 @@ namespace FastInsert.SourceGenerators
     public sealed class FastInsertIncrementalGenerator : IIncrementalGenerator
     {
         private const string BulkInsertAttribute = "FastInsert.SqlServer.BulkInsertAttribute";
+        private const string TableAttribute = "System.ComponentModel.DataAnnotations.Schema.TableAttribute";
         private const string ColumnAttribute = "System.ComponentModel.DataAnnotations.Schema.ColumnAttribute";
         private const string NotMappedAttribute = "System.ComponentModel.DataAnnotations.Schema.NotMappedAttribute";
 
@@ -75,6 +77,17 @@ namespace FastInsert.SourceGenerators
                 batchSize = size;
             }
 
+            var tableName = entitySymbol.Name;
+            var tableAttr = entitySymbol.GetAttributes()
+                .FirstOrDefault(a => a.AttributeClass?.ToDisplayString() == TableAttribute);
+
+            if (tableAttr?.ConstructorArguments.Length > 0 &&
+                tableAttr.ConstructorArguments[0].Value is string customTableName &&
+                !string.IsNullOrEmpty(customTableName))
+            {
+                tableName = customTableName;
+            }
+
             var properties = GetProperties(entitySymbol);
             var mappingsBuilder = ImmutableArray.CreateBuilder<PropertyMappingModel>(properties.Length);
 
@@ -106,6 +119,7 @@ namespace FastInsert.SourceGenerators
             return new EntityModel(
                 entitySymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
                 GetWriterName(entitySymbol),
+                tableName,
                 batchSize,
                 new EquatableArray<PropertyMappingModel>(mappingsBuilder.ToImmutable()));
         }
@@ -146,7 +160,7 @@ namespace FastInsert.SourceGenerators
                 writer.WriteLine("{");
                 writer.Indent++;
 
-                writer.WriteLine($"public {model.WriterName}(Microsoft.Data.SqlClient.SqlConnection connection) : base({model.BatchSize}, connection)");
+                writer.WriteLine($"public {model.WriterName}(Microsoft.Data.SqlClient.SqlConnection connection) : base({model.BatchSize}, {SymbolDisplay.FormatLiteral(model.TableName, true)}, connection, ConfigureMappings)");
                 writer.WriteLine("{");
                 writer.WriteLine("}");
                 writer.WriteLine();
@@ -217,7 +231,7 @@ namespace FastInsert.SourceGenerators
 
         private static void WriteConfigureMappingsMethod(IndentedTextWriter writer, EquatableArray<PropertyMappingModel> mappings)
         {
-            writer.WriteLine("protected override void ConfigureMappings(Microsoft.Data.SqlClient.SqlBulkCopy sqlBulkCopy)");
+            writer.WriteLine("private static void ConfigureMappings(Microsoft.Data.SqlClient.SqlBulkCopy sqlBulkCopy)");
             writer.WriteLine("{");
             writer.Indent++;
 
