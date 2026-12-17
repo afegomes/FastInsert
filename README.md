@@ -47,6 +47,15 @@ The batch size will be 10000 by default, but it can be customized:
    }
    ```
 
+By default, the class will be mapped to a table with the same name, but this can be overridden using `System.ComponentModel.DataAnnotations.Schema.TableAttribute`:
+
+   ```csharp
+   [Table("Customers")]
+   public class Customer
+   {
+   }
+   ```
+
 By default, the properties will be mapped to columns with the same name. The name can be overridden using `System.ComponentModel.DataAnnotations.Schema.ColumnAttribute`:
 
    ```csharp
@@ -57,7 +66,7 @@ By default, the properties will be mapped to columns with the same name. The nam
    }
    ```
 
-To exclude a property from the mapped, use `System.ComponentModel.DataAnnotations.Schema.NotMappedAttribute`:
+To exclude a property from the mapping, use `System.ComponentModel.DataAnnotations.Schema.NotMappedAttribute`:
 
    ```csharp
    public class Customer
@@ -98,6 +107,11 @@ Pull requests are welcome, but please open an issue first to discuss your idea.
 Distributed under the GPL-3.0 License. See `LICENSE` for more information.
 
 ## Changelog
+
+### 1.4.0 (2026-12-17)
+
+* Reuse SqlBulkCopy
+* Add support for custom table names
 
 ### 1.3.0 (2026-11-20)
 
