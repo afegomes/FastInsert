@@ -1,11 +1,10 @@
-﻿using System.Collections.Generic;
-using System.Threading;
+﻿using System.Threading;
 using System.Threading.Tasks;
 
 namespace FastInsert.SqlServer
 {
-    public interface IDataWriter<in T>
+    public interface IDataWriter<in TRow>
     {
-        Task WriteAsync(IReadOnlyList<T> data, CancellationToken cancellationToken);
+        ValueTask WriteAsync(TRow row, CancellationToken cancellationToken);
     }
 }

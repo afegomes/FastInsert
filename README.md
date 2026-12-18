@@ -76,17 +76,18 @@ To exclude a property from the mapping, use `System.ComponentModel.DataAnnotatio
    }
    ```
 
-To insert the data, you need to inject `FastInsert.SqlServer.IDataWriter<T>`:
+To insert the data, you need to inject `FastInsert.SqlServer.IDataWriter<T>`.
 
    ```csharp
    public class CustomerService(IDataWriter<Customer> dataWriter)
    {
-       public Task SaveCustomers(IEnumerable<Customer> customers, CancellationToken cancellationToken)
+       public Task SaveCustomer(Customer customer, CancellationToken cancellationToken)
        {
            return dataWriter.WriteAsync(customers, cancellationToken);
        }
    }
    ```
+The row gets added to a batch when you call `FastInsert.SqlServer.IDataWriter<T>.WriteAsync` and the batch gets flushed automatically when it reaches its limit. To flush the batch manually, call `FastInsert.SqlServer.IDataWriter<T>.FlushAsync`.
 
 You can configure dependency injection by calling an extension method:
 
@@ -107,6 +108,10 @@ Pull requests are welcome, but please open an issue first to discuss your idea.
 Distributed under the GPL-3.0 License. See `LICENSE` for more information.
 
 ## Changelog
+
+### 1.5.0 (2026-12-17)
+
+* Add batch support
 
 ### 1.4.0 (2026-12-17)
 

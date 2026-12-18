@@ -7,9 +7,12 @@ using Microsoft.Data.SqlClient;
 
 namespace FastInsert.SqlServer
 {
-    public abstract class SqlServerWriter<T> : IDataWriter<T>, IDisposable
+    public abstract class SqlServerWriter<TRow> : IDataWriter<TRow>, IDisposable
     {
-        private readonly SqlBulkCopy _sqlBulkCopy;
+        private readonly int _batchSize;
+
+        private List<TRow> _batch;
+        private SqlBulkCopy _sqlBulkCopy;
 
         protected SqlServerWriter(
             int batchSize,
@@ -17,6 +20,9 @@ namespace FastInsert.SqlServer
             SqlConnection connection,
             Action<SqlBulkCopy> configureMappings)
         {
+            _batchSize = batchSize;
+            _batch = new List<TRow>(batchSize);
+
             _sqlBulkCopy = new SqlBulkCopy(connection, SqlBulkCopyOptions.TableLock, null);
 
             _sqlBulkCopy.DestinationTableName = tableName;
@@ -26,19 +32,49 @@ namespace FastInsert.SqlServer
             configureMappings(_sqlBulkCopy);
         }
 
-        public async Task WriteAsync(IReadOnlyList<T> data, CancellationToken cancellationToken)
+        public async ValueTask WriteAsync(TRow row, CancellationToken cancellationToken)
         {
-            using (var reader = CreateDataReader(data))
+            _batch.Add(row);
+
+            if (_batch.Count < _batchSize)
+            {
+                return;
+            }
+
+            using (var reader = CreateDataReader(_batch))
             {
                 await _sqlBulkCopy.WriteToServerAsync(reader, cancellationToken);
             }
+
+            _batch.Clear();
         }
 
-        protected abstract IDataReader CreateDataReader(IReadOnlyList<T> data);
+        public async ValueTask FlushAsync(CancellationToken cancellationToken)
+        {
+            if (_batch.Count == 0)
+            {
+                return;
+            }
+
+            using (var reader = CreateDataReader(_batch))
+            {
+                await _sqlBulkCopy.WriteToServerAsync(reader, cancellationToken);
+            }
+
+            _batch = null;
+        }
+
+        protected abstract IDataReader CreateDataReader(IReadOnlyList<TRow> data);
 
         public void Dispose()
         {
-            ((IDisposable)_sqlBulkCopy)?.Dispose();
+            _batch = null;
+
+            if (_sqlBulkCopy != null)
+            {
+                ((IDisposable)_sqlBulkCopy).Dispose();
+                _sqlBulkCopy = null;
+            }
         }
     }
 }

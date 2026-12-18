@@ -13,37 +13,35 @@ public class DataWriterTest(DatabaseFixture database) : IClassFixture<DatabaseFi
     public async Task ShouldCreateDataTableUsingDefaultNames()
     {
         // Arrange
-        var data = new List<Standard>
+        var data = new Standard
         {
-            new()
-            {
-                SomeBoolean = true,
-                SomeByte = 45,
-                SomeShort = -50,
-                SomeUnsignedShort = 100,
-                SomeInt = -1001,
-                SomeUnsignedInt = 23,
-                SomeLong = -51,
-                SomeUnsignedLong = 617,
-                SomeDecimal = 10.99m,
-                SomeFloat = 81.96f,
-                SomeDouble = 1.52,
-                SomeChar = 'a',
-                SomeString = "All your base are belong yo us",
-                SomeGuid = Guid.Parse("70daaf11-392f-4f1d-9d95-111981d26bf2"),
-                SomeTimeSpan = TimeSpan.FromSeconds(12),
-                SomeDateTime = new DateTime(2023, 07, 29, 15, 43, 20, DateTimeKind.Utc),
-                IgnoredValue = 100
-            }
+            SomeBoolean = true,
+            SomeByte = 45,
+            SomeShort = -50,
+            SomeUnsignedShort = 100,
+            SomeInt = -1001,
+            SomeUnsignedInt = 23,
+            SomeLong = -51,
+            SomeUnsignedLong = 617,
+            SomeDecimal = 10.99m,
+            SomeFloat = 81.96f,
+            SomeDouble = 1.52,
+            SomeChar = 'a',
+            SomeString = "All your base are belong yo us",
+            SomeGuid = Guid.Parse("70daaf11-392f-4f1d-9d95-111981d26bf2"),
+            SomeTimeSpan = TimeSpan.FromSeconds(12),
+            SomeDateTime = new DateTime(2023, 07, 29, 15, 43, 20, DateTimeKind.Utc),
+            IgnoredValue = 100
         };
 
         var writer = new StandardWriter(database.Connection);
 
         // Act
         await writer.WriteAsync(data, CancellationToken.None);
+        await writer.FlushAsync(CancellationToken.None);
 
         // Assert
-        var result = await database.Connection.QueryAsync<Standard>("SELECT * FROM Standard");
+        var result = await database.Connection.QuerySingleAsync<Standard>("SELECT * FROM Standard");
 
         result.Should().BeEquivalentTo(data, options => options.Excluding(item => item.IgnoredValue));
     }
@@ -52,12 +50,9 @@ public class DataWriterTest(DatabaseFixture database) : IClassFixture<DatabaseFi
     public async Task ShouldCreateDataTableUsingCustomNames()
     {
         // Arrange
-        var data = new List<Customized>
+        var data = new Customized
         {
-            new()
-            {
-                SomeString = "You can't hold no groove if you ain't got no pocket"
-            }
+            SomeString = "You can't hold no groove if you ain't got no pocket"
         };
 
         var writer = new CustomizedWriter(database.Connection);
@@ -68,7 +63,7 @@ public class DataWriterTest(DatabaseFixture database) : IClassFixture<DatabaseFi
         // Assert
         var result = await database.Connection.QuerySingleAsync("SELECT * FROM CustomTable");
 
-        Assert.Equal(data[0].SomeString, result.CustomColumn);
+        Assert.Equal(data.SomeString, result.CustomColumn);
     }
 }
 
@@ -111,7 +106,7 @@ public class Standard
     public int IgnoredValue { get; init; }
 }
 
-[BulkInsert(100)]
+[BulkInsert(1)]
 [Table("CustomTable")]
 public class Customized
 {
